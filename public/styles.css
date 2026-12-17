@@ -1,7 +1,4 @@
-img {
-  width: 100%;
-  height: auto;
-}
+img { width: 100%; height: auto; }
 
 /* Fondo y estructura */
 body {
@@ -56,13 +53,11 @@ body {
   flex-shrink: 0;
 }
 
-#colorPicker::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
+#colorPicker::-webkit-color-swatch-wrapper { padding: 0; }
+#colorPicker::-webkit-color-swatch { border-radius: 50%; }
 
-#colorPicker::-webkit-color-swatch {
-  border-radius: 50%;
-}
+/* Canvas de dibujo: solo se usa como textura sobre el marker */
+#drawingCanvas { display: none; }
 
 a-scene {
   position: fixed !important;
@@ -73,7 +68,6 @@ a-scene {
   z-index: 0;
 }
 
-/* Canvas interno de A-Frame */
 canvas.a-canvas {
   position: fixed !important;
   top: 0;
@@ -104,19 +98,10 @@ canvas.a-canvas {
   width: 100%;
 }
 
-#savedImages img {
-  position: static;
-}
+#savedImages img { position: static; }
+#savedPreview { width: 90svw; }
 
-#savedPreview {
-  width: 90svw;
-}
-
-#bottomSaveControls {
-  position: fixed;
-  bottom: 0;
-  padding: 1em;
-}
+#bottomSaveControls { position: fixed; bottom: 0; padding: 1em; }
 
 #bottomSectionDrawing {
   justify-content: center;
@@ -126,6 +111,4 @@ canvas.a-canvas {
   flex-direction: column;
 }
 
-#bottomSectionSaved {
-  display: none;
-}
+#bottomSectionSaved { display: none; }

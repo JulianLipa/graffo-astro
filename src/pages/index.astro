@@ -1,16 +1,24 @@
 ---
+
 ---
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>Graffo.AR</title>
 
-    <!-- A-Frame + AR.js (inline para Astro) -->
-    <script src="https://aframe.io/releases/1.4.1/aframe.min.js" is:inline></script>
-    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js" is:inline></script>
+    <!-- A-Frame + AR.js -->
+    <script src="https://aframe.io/releases/1.4.1/aframe.min.js" is:inline
+    ></script>
+    <!-- AR.js fijado a la versión del 30/04/2025 para que no cambie sola -->
+    <script
+      src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@a82da9989bda314f17fe3530cb1ad33aec87d0d4/aframe/build/aframe-ar.js"
+      is:inline></script>
 
     <link rel="stylesheet" href="/styles.css" />
   </head>
@@ -35,7 +43,12 @@
         <div id="controls">
           <button id="undoButton" class="buttonCircle">↩️</button>
           <button id="resetButton" class="buttonCircle">🗑️</button>
-          <input type="color" id="colorPicker" class="buttonCircle" value="#000000" />
+          <input
+            type="color"
+            id="colorPicker"
+            class="buttonCircle"
+            value="#000000"
+          />
           <button id="saveButton" class="buttonCircle">💾</button>
 
           <select id="brushSelector">
@@ -47,7 +60,7 @@
     </div>
 
     <!-- Canvas oculto (textura del graffiti) -->
-    <canvas id="drawingCanvas" width="2048" height="2048" style="display:none;"></canvas>
+    <canvas id="drawingCanvas" width="2048" height="2048"></canvas>
 
     <!-- Escena AR -->
     <a-scene
@@ -60,12 +73,12 @@
           id="graffitiPlane"
           width="6"
           height="6"
-          material="shader: flat; src: #drawingCanvas; transparent: true;"
-          rotation="-90 0 0"
-        ></a-plane>
+          material="shader: flat; src: #drawingCanvas; transparent: true; opacity: 1;"
+          rotation="-90 0 0"></a-plane>
       </a-marker>
 
-      <a-entity camera></a-entity>
+      <!-- Cámara única: la que se ve es la misma que usa script.js para pintar -->
+      <a-entity camera="active: true" look-controls="enabled: false"></a-entity>
     </a-scene>
 
     <!-- Script -->

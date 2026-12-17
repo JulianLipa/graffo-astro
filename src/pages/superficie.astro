@@ -1,0 +1,259 @@
+---
+// Prototipo sin marker: el usuario marca 4 puntos y se sigue esa superficie.
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Graffo.AR · Superficie</title>
+  </head>
+
+  <body>
+    <video id="camera" autoplay muted playsinline></video>
+    <canvas id="paintLayer"></canvas>
+    <canvas id="overlay"></canvas>
+    <div id="aim" hidden></div>
+
+    <p id="status" role="status">Iniciando…</p>
+
+    <div id="actions">
+      <button id="undoButton" hidden>Borrar punto</button>
+      <button id="mainButton" hidden>Congelar</button>
+      <button id="restartButton" hidden>Empezar de nuevo</button>
+    </div>
+
+    <div id="paintControls" hidden>
+      <button id="drawButton" class="round big" aria-label="Pintar">🎨</button>
+      <div class="bar">
+        <button id="strokeUndoButton" class="round" aria-label="Deshacer">↩️</button>
+        <button id="clearButton" class="round" aria-label="Borrar todo">🗑️</button>
+        <input type="color" id="colorPicker" class="round" value="#ff2d55" aria-label="Color" />
+        <button id="saveButton" class="round" aria-label="Guardar">💾</button>
+        <select id="brushSelector" aria-label="Pincel">
+          <option value="default" selected>Default</option>
+          <option value="fatcap">Fatcap</option>
+        </select>
+        <button id="guideButton" class="text" aria-pressed="false">Guía</button>
+        <button id="newCanvasButton" class="text">Nuevo lienzo</button>
+      </div>
+    </div>
+
+    <div id="saved" hidden>
+      <img id="savedPreview" alt="Tu pintura" />
+      <div>
+        <a id="downloadLink" download="graffo.jpg">Descargar</a>
+        <button id="closeSavedButton">Volver</button>
+      </div>
+    </div>
+
+    <script type="module" src="/superficie/app.js" is:inline></script>
+  </body>
+</html>
+
+<style is:global>
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: black;
+    font-family: sans-serif;
+  }
+
+  #camera,
+  #paintLayer,
+  #overlay {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  #camera {
+    object-fit: cover;
+  }
+
+  #paintLayer {
+    pointer-events: none;
+  }
+
+  #overlay {
+    touch-action: none;
+  }
+
+  #aim {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin: -11px 0 0 -11px;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 0 3px black;
+    pointer-events: none;
+  }
+
+  #aim[hidden],
+  #paintControls[hidden],
+  #saved[hidden] {
+    display: none;
+  }
+
+  #paintControls {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .bar {
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+    border-radius: 2rem 2rem 0 0;
+    background: white;
+  }
+
+  .round {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #53ff56;
+    font-size: 1.6rem;
+  }
+
+  .big {
+    width: 80px;
+    height: 80px;
+    font-size: 2.2rem;
+    touch-action: none;
+  }
+
+  .big.active {
+    transform: scale(1.15);
+    background: white;
+  }
+
+  #colorPicker {
+    background: none;
+  }
+
+  #colorPicker::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  #colorPicker::-webkit-color-swatch {
+    border-radius: 50%;
+  }
+
+  .text,
+  #brushSelector {
+    height: 40px;
+    padding: 0 1rem;
+    border: 1px solid #ccc;
+    border-radius: 2rem;
+    background: white;
+    color: black;
+    font-size: 1rem;
+  }
+
+  .text[aria-pressed="true"] {
+    background: #53ff56;
+  }
+
+  #saved {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    background: rgba(0, 0, 0, 0.92);
+  }
+
+  #saved img {
+    max-width: 90vw;
+    max-height: 70vh;
+    background: #888;
+  }
+
+  #saved a,
+  #saved button {
+    display: inline-block;
+    margin: 0 0.5rem;
+    padding: 1rem 1.5rem;
+    border: none;
+    border-radius: 2rem;
+    background: #53ff56;
+    color: black;
+    font-size: 1rem;
+    font-weight: bold;
+    text-decoration: none;
+  }
+
+  #status {
+    position: fixed;
+    top: max(1rem, env(safe-area-inset-top));
+    left: 1rem;
+    right: 1rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 2rem;
+    background: rgba(0, 0, 0, 0.65);
+    color: white;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  #actions {
+    position: fixed;
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  #actions button {
+    border: none;
+    border-radius: 2rem;
+    padding: 1rem 1.5rem;
+    background: #53ff56;
+    color: black;
+    font-size: 1rem;
+    font-weight: bold;
+  }
+
+  #actions button:disabled {
+    opacity: 0.4;
+  }
+
+  #actions button[hidden] {
+    display: none;
+  }
+</style>

@@ -13,8 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const saveButton = document.getElementById("saveButton");
   const closeButton = document.getElementById("buttonCloseSavedImg");
 
-  // Fondo transparente
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Fondo del canvas con color y baja opacidad
+  ctx.fillStyle = "rgba(0, 255, 0, 0.15)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   let isDrawing = false;
   let brushColor = document.getElementById("colorPicker").value;
@@ -34,8 +35,10 @@ document.addEventListener("DOMContentLoaded", () => {
     previewImg.src = dataURL;
     savedContainer.style.display = "flex";
 
-    // Limpiar canvas (transparente)
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "rgba(0, 255, 0, 0.15)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     strokes = [];
     currentStroke = [];
     lastPoint = null;
@@ -54,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 300);
   });
 
-  // ===== Controles de UI =====
+  // ===== Controles UI =====
   document.getElementById("colorPicker").addEventListener("input", (e) => {
     brushColor = e.target.value;
   });
@@ -64,28 +67,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("drawButton").addEventListener("mousedown", () => (isDrawing = true));
-  document.getElementById("drawButton").addEventListener("mouseup", () => {
-    isDrawing = false;
-    endStroke();
-  });
-  document.getElementById("drawButton").addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    isDrawing = true;
-  });
-  document.getElementById("drawButton").addEventListener("touchend", (e) => {
-    e.preventDefault();
-    isDrawing = false;
-    endStroke();
-  });
+  document.getElementById("drawButton").addEventListener("mouseup", () => { isDrawing = false; endStroke(); });
+  document.getElementById("drawButton").addEventListener("touchstart", (e) => { e.preventDefault(); isDrawing = true; });
+  document.getElementById("drawButton").addEventListener("touchend", (e) => { e.preventDefault(); isDrawing = false; endStroke(); });
 
-  document.getElementById("resetButton").addEventListener("click", () => {
-    strokes = [];
-    redrawCanvas();
-  });
-  document.getElementById("undoButton").addEventListener("click", () => {
-    strokes.pop();
-    redrawCanvas();
-  });
+  document.getElementById("resetButton").addEventListener("click", () => { strokes = []; redrawCanvas(); });
+  document.getElementById("undoButton").addEventListener("click", () => { strokes.pop(); redrawCanvas(); });
 
   function endStroke() {
     if (currentStroke.length > 0) {
@@ -97,19 +84,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function redrawCanvas() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "rgba(0, 255, 0, 0.15)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const scale = canvas.width / originalSize;
     for (const stroke of strokes) {
       for (let i = 1; i < stroke.length; i++) {
         const p1 = stroke[i - 1];
         const p2 = stroke[i];
-        applyBrush(
-          ctx,
-          { ...p1, x: p1.x * scale, y: p1.y * scale },
-          { ...p2, x: p2.x * scale, y: p2.y * scale },
-          p2.color,
-          p2.brush
-        );
+        applyBrush(ctx, { ...p1, x: p1.x * scale, y: p1.y * scale }, { ...p2, x: p2.x * scale, y: p2.y * scale }, p2.color, p2.brush);
       }
     }
 
@@ -176,9 +159,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const uv = intersects[0].uv;
     if (!uv) return;
 
-    // ✅ Ajuste de alineación UV (ya corregido)
-    const x = (1 - uv.x) * originalSize;
-    const y = uv.y * originalSize;
+    // ✅ Alineación correcta del UV al canvas
+    const x = uv.x * originalSize;
+    const y = (1 - uv.y) * originalSize;
 
     const markerPos = new THREE.Vector3();
     markerObj.getWorldPosition(markerPos);
@@ -193,13 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (lastPoint) {
         const scale = canvas.width / originalSize;
-        applyBrush(
-          ctx,
-          { ...lastPoint, x: lastPoint.x * scale, y: lastPoint.y * scale },
-          { ...point, x: point.x * scale, y: point.y * scale },
-          brushColor,
-          currentBrush
-        );
+        applyBrush(ctx, { ...lastPoint, x: lastPoint.x * scale, y: lastPoint.y * scale }, { ...point, x: point.x * scale, y: point.y * scale }, brushColor, currentBrush);
       } else {
         ctx.beginPath();
         if (currentBrush === "default") {
@@ -216,11 +193,50 @@ document.addEventListener("DOMContentLoaded", () => {
     } else lastPoint = null;
   }
 
+  // ===== Proporción del lienzo =====
+  // El canvas 3D tiene que coincidir con el cuadro 4:3 que analiza AR.js.
+  // En vertical, AR.js coloca el video angosto en el centro de ese cuadro,
+  // así que el canvas debe ser más ancho que el video. Si no, todo se estira.
+  const AR_ASPECT = 4 / 3;
+  const sceneEl = document.querySelector("a-scene");
+
+  function fitSceneToVideo() {
+    const video = document.getElementById("arjs-video");
+    const glCanvas = sceneEl.canvas;
+    if (!video?.videoWidth || !glCanvas || !sceneEl.renderer) return;
+
+    const rect = video.getBoundingClientRect();
+    const portrait = video.videoWidth < video.videoHeight;
+    const width = Math.round(portrait ? rect.width * AR_ASPECT ** 2 : rect.width);
+    const height = Math.round(rect.height);
+    const left = Math.round(rect.left + (rect.width - width) / 2);
+    const top = Math.round(rect.top);
+
+    const style = {
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+      "max-width": "none",
+    };
+    const bufferWidth = Math.floor(width * sceneEl.renderer.getPixelRatio());
+    const unchanged =
+      glCanvas.width === bufferWidth &&
+      Object.entries(style).every(([key, value]) => glCanvas.style.getPropertyValue(key) === value);
+    if (unchanged) return;
+
+    for (const [key, value] of Object.entries(style)) {
+      glCanvas.style.setProperty(key, value, "important");
+    }
+    sceneEl.renderer.setSize(width, height, false);
+  }
+
   function animate() {
     requestAnimationFrame(animate);
+    fitSceneToVideo();
     draw();
   }
 
   animate();
-  console.log("✅ JS cargado y canvas AR listo (transparente + raycaster alineado)");
+  console.log("✅ JS cargado y canvas AR listo (visible + trazos + raycaster alineado)");
 });
